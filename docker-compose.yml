@@ -1,0 +1,7 @@
+services:
+  website:
+    build:
+      context: ./uis/website
+    image: healthcore-website:local
+    ports:
+      - "${WEBSITE_PORT:-8080}:8080"
