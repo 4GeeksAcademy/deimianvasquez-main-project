@@ -4,6 +4,7 @@
     "incidents": "Incidents",
     "suppliers": "Suppliers",
     "inventory": "Inventory",
+    "reporting": "Supply performance",
     "profile": "My Profile",
     "login": "Sign In",
     "register": "Register",
@@ -61,6 +62,27 @@
     "incidents_desc": "Upload CSV files to validate and analyze patient incident reports",
     "suppliers_title": "Suppliers",
     "suppliers_desc": "Manage the clinical and technology supplier directory"
+  },
+  "reporting": {
+    "title": "Monthly supply performance",
+    "subtitle": "Monthly summary of supply costs, consumption, and risks across HealthCore clinics.",
+    "period": "Report month",
+    "apply": "View report",
+    "loading": "Loading indicators...",
+    "error": "The monthly report could not be loaded.",
+    "retry": "Try again",
+    "empty": "No monthly performance report has been published yet.",
+    "summary": "Monthly performance summary",
+    "cost": "Supply cost per clinic",
+    "consumption": "Supply consumption volume",
+    "stockouts": "Critical stockout frequency",
+    "expiry": "Expiry risk count",
+    "clinicResults": "Clinic results",
+    "coveredPeriod": "Period covered",
+    "clinic": "Clinic {id}",
+    "unitedStates": "United States",
+    "unitedKingdom": "United Kingdom",
+    "departmentBreakdown": "View consumption by department"
   },
   "incidents": {
     "title": "Incident Analysis",
@@ -453,5 +475,4 @@
       "showing": "Showing {count} orders"
     }
   }
-}
 }
