@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { DM_Sans, Inter } from "next/font/google";
 import "./globals.css";
 import { LocaleProvider } from "@/services/locale-provider";
+import { TelemetryProvider } from "@/components/TelemetryProvider";
 import Navbar from "./components/Navbar";
 
 const dmSans = DM_Sans({
@@ -31,8 +32,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <body className="min-h-full flex flex-col bg-surface-muted text-text-primary font-body">
         <LocaleProvider>
-          <Navbar />
-          <main className="flex-1 flex flex-col">{children}</main>
+          <TelemetryProvider>
+            <Navbar />
+            <main className="flex-1 flex flex-col">{children}</main>
+          </TelemetryProvider>
         </LocaleProvider>
       </body>
     </html>

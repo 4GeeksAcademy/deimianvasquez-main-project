@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { ALL_CATEGORIES } from "./types";
 
 import { fetchWithAuth, API_BASE } from "@/services/api";
+import { track } from "@/services/telemetry";
 
 interface Props {
   onCreated: () => void;
@@ -116,6 +117,13 @@ export default function SupplierForm({ onCreated, onCancel, onRefresh }: Props) 
         return;
       }
 
+      const data = await res.json();
+      track("supplier_registered", {
+        supplier_id: data.id,
+        supplier_name: form.name.trim(),
+        category: form.categories[0] || "medical_supplies",
+        country: form.country,
+      });
       onCreated();
     } catch {
       setError(t("error_create_uncertain"));

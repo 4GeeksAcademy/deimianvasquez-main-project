@@ -45,6 +45,12 @@ PASSWORD_RESET_TOKEN_SECRET_KEY: str = os.getenv(
 )
 FRONTEND_URL: str = os.getenv("FRONTEND_URL", "http://localhost:3000")
 
+# ── Telemetry ─────────────────────────────────────────────────────
+TELEMETRY_ENDPOINT: str = os.getenv(
+    "TELEMETRY_ENDPOINT",
+    "http://localhost:8000/telemetry/events",
+)
+
 
 def validate_config() -> None:
     """

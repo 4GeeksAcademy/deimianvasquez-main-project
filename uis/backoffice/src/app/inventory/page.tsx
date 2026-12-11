@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { requireAuth } from "@/services/auth-guard";
 import { fetchProducts, createInboundOrder, createOutboundOrder } from "@/services/inventory";
+import { track } from "@/services/telemetry";
 import type { MedicalSupply } from "@/app/inventory/types";
 import { SUPPLY_CATEGORY_LABELS } from "@/app/inventory/types";
 import Link from "next/link";
@@ -30,6 +31,11 @@ export default function InventoryPage() {
       const res = await fetchProducts(skip, limit);
       setProducts(res.items);
       setTotal(res.total);
+      track("inventory_product_listed", {
+        result_count: res.items.length,
+        page: skip,
+        response_time_ms: 0, // se poblará con métricas reales en Fase 3
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error al cargar productos");
     } finally {

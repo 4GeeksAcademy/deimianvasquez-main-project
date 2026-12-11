@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { requireAuth } from "@/services/auth-guard";
 import { fetchProducts, createOutboundOrder } from "@/services/inventory";
+import { track } from "@/services/telemetry";
 import type { MedicalSupply, ConsumptionType } from "@/app/inventory/types";
 import { CONSUMPTION_TYPE_LABELS } from "@/app/inventory/types";
 import Link from "next/link";
@@ -70,17 +71,38 @@ export default function OutboundOrderPage() {
     if (exceedsStock) errs.quantity = t("field_quantity_exceeds", { available: selectedProduct!.current_stock });
 
     if (Object.keys(errs).length > 0) {
+      if (exceedsStock) {
+        track("insufficient_stock_rejected", {
+          clinic_id: clinicId || 0,
+          product_id: supplyId,
+          product_name: selectedProduct?.name || "",
+          requested_quantity: qty,
+          available_stock: selectedProduct?.current_stock || 0,
+        });
+      }
       setFieldErrors(errs);
       return;
     }
 
     setSaving(true);
     try {
-      await createOutboundOrder({
+      const result = await createOutboundOrder({
         supply_id: supplyId as number,
         quantity: qty,
         consumption_type: consumptionType as ConsumptionType,
         clinic_id: clinicId as number,
+      });
+      track("outbound_order_created", {
+        clinic_id: clinicId,
+        country: "US",
+        product_id: supplyId,
+        product_category: selectedProduct?.category || "consumables",
+        product_name: selectedProduct?.name || "",
+        quantity: qty,
+        department: consumptionType === "clinical_use" ? "general_consultation" : "storage",
+        consumption_type: consumptionType,
+        order_id: result.id,
+        stock_after: selectedProduct ? selectedProduct.current_stock - qty : 0,
       });
       setSuccess(true);
     } catch (err) {

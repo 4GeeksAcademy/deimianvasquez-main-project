@@ -145,10 +145,52 @@ export async function fetchWithAuth(
     headers.set("Authorization", `Bearer ${token}`);
   }
 
+  const startTime = performance.now();
   const res = await fetch(url, {
     ...options,
     headers,
   });
+  const durationMs = Math.round(performance.now() - startTime);
+
+  // Monitoreo de latencia: registrar si supera 500ms
+  if (durationMs > 500) {
+    try {
+      const method = (options.method || "GET").toUpperCase();
+      const endpoint = url.replace(API_BASE, "").split("?")[0];
+      const telemetryEndpoint =
+        process.env.NEXT_PUBLIC_TELEMETRY_ENDPOINT ||
+        "http://127.0.0.1:8000/telemetry/events";
+      const payload = JSON.stringify({
+        events: [
+          {
+            eventId: crypto.randomUUID?.() || "",
+            timestamp: new Date().toISOString(),
+            sessionId: (() => { try { return sessionStorage.getItem("healthcore_session_id") || ""; } catch { return ""; } })(),
+            userId: _currentUser?.email || "anonymous",
+            event_type: "api_latency_recorded",
+            schemaVersion: "1.0.0",
+            requestId: crypto.randomUUID?.() || "",
+            source: "frontend",
+            properties: {
+              endpoint,
+              method,
+              duration_ms: durationMs,
+              status_code: res.status,
+              threshold_ms: 500,
+            },
+          },
+        ],
+      });
+      fetch(telemetryEndpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+        keepalive: true,
+      }).catch(() => {});
+    } catch {
+      // La telemetría nunca debe interrumpir el flujo principal
+    }
+  }
 
   // If unauthorized, clear session and redirect to login
   if (res.status === 401) {
@@ -197,6 +239,34 @@ export async function updateProfile(data: ProfileUpdate): Promise<CurrentUser> {
 /* ── Logout ───────────────────────────────────────────────────── */
 
 export function logout(): void {
+  // Emitir evento de telemetría antes de redirigir
+  try {
+    const telemetryEndpoint =
+      process.env.NEXT_PUBLIC_TELEMETRY_ENDPOINT ||
+      "http://127.0.0.1:8000/telemetry/events";
+    const payload = JSON.stringify({
+      events: [
+        {
+          eventId: crypto.randomUUID?.() || "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => { const r = Math.random() * 16 | 0; const v = c === "x" ? r : (r & 0x3) | 0x8; return v.toString(16); }),
+          timestamp: new Date().toISOString(),
+          sessionId: (() => { try { return sessionStorage.getItem("healthcore_session_id") || ""; } catch { return ""; } })(),
+          userId: _currentUser?.email || "anonymous",
+          event_type: "user_logout",
+          schemaVersion: "1.0.0",
+          requestId: crypto.randomUUID?.() || "",
+          source: "frontend",
+          properties: {
+            session_duration_minutes: 0,
+          },
+        },
+      ],
+    });
+    const blob = new Blob([payload], { type: "application/json" });
+    navigator.sendBeacon(telemetryEndpoint, blob);
+  } catch {
+    // El evento de telemetría no debe impedir el logout
+  }
+
   clearToken();
   _currentUser = null;
   window.location.href = "/login";
