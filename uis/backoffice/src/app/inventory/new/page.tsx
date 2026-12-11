@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { requireAuth } from "@/services/auth-guard";
 import { createProduct } from "@/services/inventory";
+import { track } from "@/services/telemetry";
 import { SUPPLY_CATEGORY_LABELS } from "@/app/inventory/types";
 import type { SupplyCategory } from "@/app/inventory/types";
 import Link from "next/link";
@@ -60,6 +61,11 @@ export default function NewProductPage() {
         category,
         unit: unit.trim(),
         country,
+      });
+      track("inventory_product_created", {
+        product_id: product.id,
+        product_category: category,
+        product_country: country,
       });
       setCreatedId(product.id);
     } catch (err) {

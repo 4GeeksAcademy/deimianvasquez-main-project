@@ -315,8 +315,8 @@ export default function IncidentList() {
                         strokeWidth={2}
                         d={
                           expandedId === inc.id
-                            ? "M6 4l4 4 2-4 2 4 -2-4 -4"
-                            : "M6 4l4 4 2 4 2 -4 -2 4 -4"
+                            ? "M18 15l-6-6-6 6"
+                            : "M6 9l6 6 6-6"
                         }
                       />
                     </svg>

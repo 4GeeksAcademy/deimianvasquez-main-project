@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { requireAuth } from "@/services/auth-guard";
 import { fetchProducts, createInboundOrder } from "@/services/inventory";
+import { track } from "@/services/telemetry";
 import type { MedicalSupply } from "@/app/inventory/types";
 import Link from "next/link";
 
@@ -76,11 +77,21 @@ export default function InboundOrderPage() {
 
     setSaving(true);
     try {
-      await createInboundOrder({
+      const result = await createInboundOrder({
         supply_id: supplyId,
         quantity: qty,
         vendor_name: vendorName.trim(),
         clinic_id: clinicId,
+      });
+      track("inbound_order_created", {
+        clinic_id: clinicId,
+        country: "US", // se refinará con el país real en Fase 3
+        product_id: supplyId,
+        product_category: selectedProduct?.category || "consumables",
+        product_name: selectedProduct?.name || "",
+        quantity: qty,
+        vendor_name: vendorName.trim(),
+        order_id: result.id,
       });
       setSuccess(true);
     } catch (err) {

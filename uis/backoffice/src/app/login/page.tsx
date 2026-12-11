@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { login } from "@/services/api";
+import { track } from "@/services/telemetry";
 import LanguageSwitcher from "@/app/components/LanguageSwitcher";
 
 export default function LoginPage() {
@@ -29,12 +30,20 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await login(email.trim(), password);
+      track("user_login_attempted", {
+        email: email.trim(),
+        success: true,
+      });
       const redirectTo =
         typeof window !== "undefined"
           ? new URLSearchParams(window.location.search).get("redirect") || "/"
           : "/";
       window.location.href = redirectTo;
     } catch {
+      track("user_login_failed", {
+        email: email.trim(),
+        failure_reason: "invalid_credentials",
+      });
       setError(t("error_sign_in"));
     } finally {
       setLoading(false);
