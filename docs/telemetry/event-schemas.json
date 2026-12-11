@@ -66,6 +66,7 @@
         "product_category": { "type": "string", "enum": ["ppe", "wound_care", "diagnostics", "medications", "consumables"], "required": true, "description": "Categoría del producto" },
         "product_name": { "type": "string", "required": true, "description": "Nombre del producto" },
         "quantity": { "type": "integer", "minimum": 1, "required": true, "description": "Cantidad recibida" },
+        "total_cost": { "type": "number", "minimum": 0, "required": true, "description": "Costo total de esta recepción en la moneda de la clínica (USD para US, GBP para UK)" },
         "vendor_name": { "type": "string", "required": true, "description": "Nombre del proveedor" },
         "order_id": { "type": "integer", "minimum": 1, "required": true, "description": "ID de la orden de entrada generada" }
       },
@@ -87,6 +88,7 @@
           "product_category": "ppe",
           "product_name": "Guantes de nitrilo (caja de 100)",
           "quantity": 100,
+          "total_cost": 250.0,
           "vendor_name": "MedLine Industries",
           "order_id": 15
         }
@@ -228,7 +230,7 @@
         "expiry_date": { "type": "string", "format": "date", "required": true, "description": "Fecha de vencimiento del lote (ISO 8601)" },
         "days_until_expiry": { "type": "integer", "minimum": 0, "required": true, "description": "Días restantes hasta el vencimiento" },
         "quantity_affected": { "type": "integer", "minimum": 1, "required": true, "description": "Cantidad del lote próxima a vencer" },
-        "batch_info": { "type": "string", "required": false, "description": "Identificador del lote" }
+        "batch_info": { "type": "string", "required": true, "description": "Identificador estable del lote para contar cada lote una sola vez por clínica y mes" }
       },
       "sensitiveFields": [],
       "piiFields": [],
