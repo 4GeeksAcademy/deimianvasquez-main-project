@@ -25,7 +25,8 @@ Comportamiento actual
 import hashlib
 import json
 import logging
-from datetime import datetime
+import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -34,6 +35,12 @@ from pydantic import ValidationError
 from sqlmodel import Session
 
 from app.db.supa_conn import get_session
+from app.telemetry.analysis import (
+    auth_failure_rate,
+    error_rate_by_type,
+    events_per_day,
+    latency_by_endpoint,
+)
 from app.telemetry.models import TelemetryEventRecord
 from app.telemetry.schemas import (
     TelemetryBatchRequest,
@@ -48,6 +55,8 @@ router = APIRouter(prefix="/telemetry", tags=["telemetry"])
 _CATALOG_PATH = Path(__file__).resolve().parents[4] / "docs" / "telemetry" / "event-schemas.json"
 _CATALOG = json.loads(_CATALOG_PATH.read_text(encoding="utf-8"))
 _EVENT_SCHEMAS: dict[str, Any] = _CATALOG.get("events", {})
+_REPORT_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
+_REPORT_CACHE_TTL_SECONDS = 60
 
 
 def _property_matches_type(value: Any, schema: dict[str, Any]) -> bool:
@@ -176,6 +185,70 @@ def _sanitize_login_properties(
     ip_address = provided_ip if isinstance(provided_ip, str) else _get_client_ip(request)
     sanitized["ip_address"] = _anonymize_ip(ip_address)
     return sanitized
+
+
+def _normalize_utc(value: datetime) -> datetime:
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
+def _resolve_report_period(
+    start_date: datetime | None,
+    end_date: datetime | None,
+) -> tuple[datetime, datetime]:
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+
+    if start_date is None and end_date is None:
+        resolved_end = now.replace(second=(now.second // 60) * 60)
+        resolved_start = resolved_end - timedelta(days=7)
+    elif start_date is None:
+        resolved_end = _normalize_utc(end_date)
+        resolved_start = resolved_end - timedelta(days=7)
+    elif end_date is None:
+        resolved_start = _normalize_utc(start_date)
+        resolved_end = now
+    else:
+        resolved_start = _normalize_utc(start_date)
+        resolved_end = _normalize_utc(end_date)
+
+    if resolved_start >= resolved_end:
+        raise HTTPException(status_code=400, detail="start_date must be before end_date")
+
+    return resolved_start, resolved_end
+
+
+@router.get("/report")
+def telemetry_report(
+    start_date: datetime | None = None,
+    end_date: datetime | None = None,
+) -> dict[str, Any]:
+    """Return cached operational telemetry metrics for a UTC period."""
+    resolved_start, resolved_end = _resolve_report_period(start_date, end_date)
+    cache_key = f"{resolved_start.isoformat()}|{resolved_end.isoformat()}"
+
+    cached = _REPORT_CACHE.get(cache_key)
+    if cached and cached[0] > time.monotonic():
+        return cached[1]
+
+    report = {
+        "period": {
+            "from": resolved_start.isoformat(),
+            "to": resolved_end.isoformat(),
+        },
+        "metrics": {
+            "events_per_day": events_per_day(resolved_start, resolved_end),
+            "error_rate_by_type": error_rate_by_type(resolved_start, resolved_end),
+            "latency_by_endpoint": latency_by_endpoint(resolved_start, resolved_end),
+            "auth_failure_rate": auth_failure_rate(resolved_start, resolved_end),
+        },
+    }
+
+    _REPORT_CACHE[cache_key] = (
+        time.monotonic() + _REPORT_CACHE_TTL_SECONDS,
+        report,
+    )
+    return report
 
 
 @router.post("/events", response_model=TelemetryBatchResponse)
