@@ -1,0 +1,887 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "HealthCore — Event Schemas",
+  "description": "Catálogo completo de esquemas de eventos de telemetría para HealthCore. Cada evento sigue el envelope estándar y tiene un allowlist de propiedades.",
+  "version": "1.0.0",
+  "eventEnvelope": {
+    "type": "object",
+    "required": ["eventId", "timestamp", "sessionId", "userId", "event_type", "schemaVersion", "requestId", "source", "properties"],
+    "properties": {
+      "eventId": {
+        "type": "string",
+        "format": "uuid",
+        "description": "Identificador único del evento (UUIDv4). Generado en el origen."
+      },
+      "timestamp": {
+        "type": "string",
+        "format": "date-time",
+        "description": "Momento exacto en que ocurrió el evento, en UTC (ISO 8601)."
+      },
+      "sessionId": {
+        "type": "string",
+        "format": "uuid",
+        "description": "Identificador de la sesión del usuario."
+      },
+      "userId": {
+        "type": "string",
+        "description": "Identificador del usuario que generó el evento. Usar 'system' si es automático."
+      },
+      "event_type": {
+        "type": "string",
+        "pattern": "^[a-z]+_[a-z]+$",
+        "description": "Tipo de evento en formato entidad_accion con verbos en pasado."
+      },
+      "schemaVersion": {
+        "type": "string",
+        "pattern": "^\\d+\\.\\d+\\.\\d+$",
+        "description": "Versión del esquema del evento (semver)."
+      },
+      "requestId": {
+        "type": "string",
+        "format": "uuid",
+        "description": "Identificador de correlación frontend-backend-logs."
+      },
+      "source": {
+        "type": "string",
+        "enum": ["backend", "frontend"],
+        "description": "Origen del evento."
+      },
+      "properties": {
+        "type": "object",
+        "description": "Payload específico del evento. Solo contiene claves definidas en el allowlist."
+      }
+    }
+  },
+  "events": {
+    "inbound_order_created": {
+      "description": "Una clínica registra la recepción de insumos de un proveedor. Métrica obligatoria (M1).",
+      "obligatory": true,
+      "category": "inventario",
+      "source": "backend",
+      "delivery": "stream",
+      "allowlist": {
+        "clinic_id": { "type": "integer", "minimum": 1, "maximum": 12, "required": true, "description": "ID de la clínica" },
+        "country": { "type": "string", "enum": ["US", "UK"], "required": true, "description": "País de la clínica" },
+        "product_id": { "type": "integer", "minimum": 1, "required": true, "description": "ID del producto recibido" },
+        "product_category": { "type": "string", "enum": ["ppe", "wound_care", "diagnostics", "medications", "consumables"], "required": true, "description": "Categoría del producto" },
+        "product_name": { "type": "string", "required": true, "description": "Nombre del producto" },
+        "quantity": { "type": "integer", "minimum": 1, "required": true, "description": "Cantidad recibida" },
+        "vendor_name": { "type": "string", "required": true, "description": "Nombre del proveedor" },
+        "order_id": { "type": "integer", "minimum": 1, "required": true, "description": "ID de la orden de entrada generada" }
+      },
+      "sensitiveFields": [],
+      "piiFields": [],
+      "example": {
+        "eventId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+        "timestamp": "2026-12-11T14:30:00.000Z",
+        "sessionId": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+        "userId": "42",
+        "event_type": "inbound_order_created",
+        "schemaVersion": "1.0.0",
+        "requestId": "c3d4e5f6-a7b8-9012-cdef-123456789012",
+        "source": "backend",
+        "properties": {
+          "clinic_id": 3,
+          "country": "UK",
+          "product_id": 1,
+          "product_category": "ppe",
+          "product_name": "Guantes de nitrilo (caja de 100)",
+          "quantity": 100,
+          "vendor_name": "MedLine Industries",
+          "order_id": 15
+        }
+      }
+    },
+    "outbound_order_created": {
+      "description": "Una clínica registra el consumo de un insumo en un departamento. Métrica obligatoria (M2).",
+      "obligatory": true,
+      "category": "inventario",
+      "source": "backend",
+      "delivery": "stream",
+      "allowlist": {
+        "clinic_id": { "type": "integer", "minimum": 1, "maximum": 12, "required": true, "description": "ID de la clínica" },
+        "country": { "type": "string", "enum": ["US", "UK"], "required": true, "description": "País de la clínica" },
+        "product_id": { "type": "integer", "minimum": 1, "required": true, "description": "ID del producto consumido" },
+        "product_category": { "type": "string", "enum": ["ppe", "wound_care", "diagnostics", "medications", "consumables"], "required": true, "description": "Categoría del producto" },
+        "product_name": { "type": "string", "required": true, "description": "Nombre del producto" },
+        "quantity": { "type": "integer", "minimum": 1, "required": true, "description": "Cantidad consumida" },
+        "department": { "type": "string", "required": true, "description": "Área clínica donde se consumió. Nunca un identificador de paciente." },
+        "consumption_type": { "type": "string", "enum": ["clinical_use", "expiry_waste"], "required": true, "description": "Tipo de consumo" },
+        "order_id": { "type": "integer", "minimum": 1, "required": true, "description": "ID de la orden de salida generada" },
+        "stock_after": { "type": "integer", "minimum": 0, "required": false, "description": "Stock restante después del consumo" }
+      },
+      "sensitiveFields": [],
+      "piiFields": [],
+      "example": {
+        "eventId": "d4e5f6a7-b8c9-0123-defa-234567890123",
+        "timestamp": "2026-12-11T15:00:00.000Z",
+        "sessionId": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+        "userId": "42",
+        "event_type": "outbound_order_created",
+        "schemaVersion": "1.0.0",
+        "requestId": "e5f6a7b8-c9d0-1234-efab-345678901234",
+        "source": "backend",
+        "properties": {
+          "clinic_id": 1,
+          "country": "US",
+          "product_id": 1,
+          "product_category": "ppe",
+          "product_name": "Guantes de nitrilo (caja de 100)",
+          "quantity": 5,
+          "department": "general_consultation",
+          "consumption_type": "clinical_use",
+          "order_id": 8,
+          "stock_after": 75
+        }
+      }
+    },
+    "stock_threshold_triggered": {
+      "description": "El stock de un insumo cae por debajo del mínimo configurado para esa clínica. Métrica obligatoria (M3). Requiere implementar umbrales mínimos por clínica.",
+      "obligatory": true,
+      "category": "inventario",
+      "source": "backend",
+      "delivery": "stream",
+      "allowlist": {
+        "clinic_id": { "type": "integer", "minimum": 1, "maximum": 12, "required": true, "description": "ID de la clínica" },
+        "country": { "type": "string", "enum": ["US", "UK"], "required": true, "description": "País de la clínica" },
+        "product_id": { "type": "integer", "minimum": 1, "required": true, "description": "ID del producto que cruzó el umbral" },
+        "product_category": { "type": "string", "enum": ["ppe", "wound_care", "diagnostics", "medications", "consumables"], "required": true, "description": "Categoría del producto" },
+        "product_name": { "type": "string", "required": true, "description": "Nombre del producto" },
+        "current_stock": { "type": "integer", "minimum": 0, "required": true, "description": "Stock actual después de la operación" },
+        "threshold_minimum": { "type": "integer", "minimum": 0, "required": true, "description": "Mínimo configurado para ese producto en esa clínica" },
+        "triggered_by_order_id": { "type": "integer", "required": false, "description": "ID de la orden que provocó el cruce de umbral" },
+        "triggered_by_order_type": { "type": "string", "enum": ["inbound", "outbound"], "required": false, "description": "Tipo de orden que provocó el cruce" }
+      },
+      "sensitiveFields": [],
+      "piiFields": [],
+      "example": {
+        "eventId": "f6a7b8c9-d0e1-2345-fabc-456789012345",
+        "timestamp": "2026-12-11T16:00:00.000Z",
+        "sessionId": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+        "userId": "system",
+        "event_type": "stock_threshold_triggered",
+        "schemaVersion": "1.0.0",
+        "requestId": "a7b8c9d0-e1f2-3456-abcd-567890123456",
+        "source": "backend",
+        "properties": {
+          "clinic_id": 1,
+          "country": "US",
+          "product_id": 1,
+          "product_category": "ppe",
+          "product_name": "Guantes de nitrilo (caja de 100)",
+          "current_stock": 10,
+          "threshold_minimum": 20,
+          "triggered_by_order_id": 8,
+          "triggered_by_order_type": "outbound"
+        }
+      }
+    },
+    "direct_stock_edit_rejected": {
+      "description": "Un usuario intenta modificar el stock directamente y el sistema lo rechaza. Métrica obligatoria (M4). Requiere endpoint o middleware que intercepte intentos.",
+      "obligatory": true,
+      "category": "inventario",
+      "source": "backend",
+      "delivery": "batch",
+      "allowlist": {
+        "clinic_id": { "type": "integer", "minimum": 1, "maximum": 12, "required": true, "description": "ID de la clínica" },
+        "country": { "type": "string", "enum": ["US", "UK"], "required": true, "description": "País de la clínica" },
+        "product_id": { "type": "integer", "minimum": 1, "required": true, "description": "ID del producto que se intentó modificar" },
+        "product_name": { "type": "string", "required": true, "description": "Nombre del producto" },
+        "attempted_action": { "type": "string", "required": true, "description": "Acción rechazada (ej. direct_stock_update, delete_order)" },
+        "rejection_reason": { "type": "string", "required": true, "description": "Motivo del rechazo" },
+        "user_role": { "type": "string", "enum": ["admin", "manager", "user"], "required": false, "description": "Rol del usuario" }
+      },
+      "sensitiveFields": [],
+      "piiFields": [],
+      "example": {
+        "eventId": "b8c9d0e1-f2a3-4567-bcde-678901234567",
+        "timestamp": "2026-12-11T17:00:00.000Z",
+        "sessionId": "c9d0e1f2-a3b4-5678-cdef-789012345678",
+        "userId": "7",
+        "event_type": "direct_stock_edit_rejected",
+        "schemaVersion": "1.0.0",
+        "requestId": "d0e1f2a3-b4c5-6789-defa-890123456789",
+        "source": "backend",
+        "properties": {
+          "clinic_id": 5,
+          "country": "US",
+          "product_id": 3,
+          "product_name": "Apósito adhesivo para heridas",
+          "attempted_action": "direct_stock_update",
+          "rejection_reason": "stock_not_editable_directly",
+          "user_role": "user"
+        }
+      }
+    },
+    "supply_expiry_flagged": {
+      "description": "Un lote de insumo se acerca a su fecha de vencimiento (30 días o menos). Métrica obligatoria (M5). Requiere agregar expiry_date al modelo.",
+      "obligatory": true,
+      "category": "inventario",
+      "source": "backend",
+      "delivery": "batch",
+      "allowlist": {
+        "clinic_id": { "type": "integer", "minimum": 1, "maximum": 12, "required": true, "description": "ID de la clínica" },
+        "country": { "type": "string", "enum": ["US", "UK"], "required": true, "description": "País de la clínica" },
+        "product_id": { "type": "integer", "minimum": 1, "required": true, "description": "ID del producto próximo a vencer" },
+        "product_category": { "type": "string", "enum": ["ppe", "wound_care", "diagnostics", "medications", "consumables"], "required": true, "description": "Categoría del producto" },
+        "product_name": { "type": "string", "required": true, "description": "Nombre del producto" },
+        "expiry_date": { "type": "string", "format": "date", "required": true, "description": "Fecha de vencimiento del lote (ISO 8601)" },
+        "days_until_expiry": { "type": "integer", "minimum": 0, "required": true, "description": "Días restantes hasta el vencimiento" },
+        "quantity_affected": { "type": "integer", "minimum": 1, "required": true, "description": "Cantidad del lote próxima a vencer" },
+        "batch_info": { "type": "string", "required": false, "description": "Identificador del lote" }
+      },
+      "sensitiveFields": [],
+      "piiFields": [],
+      "example": {
+        "eventId": "e1f2a3b4-c5d6-7890-efab-901234567890",
+        "timestamp": "2026-12-11T06:00:00.000Z",
+        "sessionId": "f2a3b4c5-d6e7-8901-fabc-012345678901",
+        "userId": "system",
+        "event_type": "supply_expiry_flagged",
+        "schemaVersion": "1.0.0",
+        "requestId": "a3b4c5d6-e7f8-9012-abcd-123456789012",
+        "source": "backend",
+        "properties": {
+          "clinic_id": 10,
+          "country": "UK",
+          "product_id": 6,
+          "product_category": "medications",
+          "product_name": "Solución salina 0,9% 500ml",
+          "expiry_date": "2027-01-10",
+          "days_until_expiry": 30,
+          "quantity_affected": 200,
+          "batch_info": "LOT-SAL-2024-001"
+        }
+      }
+    },
+    "inventory_product_listed": {
+      "description": "Usuario consulta la lista de productos del catálogo. Oportunidad identificada (I1).",
+      "obligatory": false,
+      "category": "inventario",
+      "source": "frontend",
+      "delivery": "batch",
+      "allowlist": {
+        "filters_applied": { "type": "object", "required": false, "description": "Filtros usados en la consulta" },
+        "result_count": { "type": "integer", "minimum": 0, "required": true, "description": "Número de productos devueltos" },
+        "page": { "type": "integer", "minimum": 0, "required": true, "description": "Página solicitada" },
+        "response_time_ms": { "type": "integer", "minimum": 0, "required": false, "description": "Tiempo de respuesta de la consulta" }
+      },
+      "sensitiveFields": [],
+      "piiFields": [],
+      "example": {
+        "eventId": "b4c5d6e7-f8a9-0123-bcde-234567890123",
+        "timestamp": "2026-12-11T14:30:05.000Z",
+        "sessionId": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+        "userId": "42",
+        "event_type": "inventory_product_listed",
+        "schemaVersion": "1.0.0",
+        "requestId": "c5d6e7f8-a9b0-1234-cdef-345678901234",
+        "source": "frontend",
+        "properties": {
+          "filters_applied": { "category": "ppe", "country": "US" },
+          "result_count": 3,
+          "page": 0,
+          "response_time_ms": 45
+        }
+      }
+    },
+    "inventory_product_created": {
+      "description": "Usuario crea un nuevo producto en el catálogo. Oportunidad identificada (I2).",
+      "obligatory": false,
+      "category": "inventario",
+      "source": "backend",
+      "delivery": "stream",
+      "allowlist": {
+        "product_id": { "type": "integer", "minimum": 1, "required": true, "description": "ID del producto creado" },
+        "product_category": { "type": "string", "enum": ["ppe", "wound_care", "diagnostics", "medications", "consumables"], "required": true, "description": "Categoría asignada" },
+        "product_country": { "type": "string", "enum": ["US", "UK"], "required": true, "description": "País del producto" }
+      },
+      "sensitiveFields": [],
+      "piiFields": [],
+      "example": {
+        "eventId": "d6e7f8a9-b0c1-2345-defa-456789012345",
+        "timestamp": "2026-12-11T15:30:00.000Z",
+        "sessionId": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+        "userId": "42",
+        "event_type": "inventory_product_created",
+        "schemaVersion": "1.0.0",
+        "requestId": "e7f8a9b0-c1d2-3456-efab-567890123456",
+        "source": "backend",
+        "properties": {
+          "product_id": 7,
+          "product_category": "consumables",
+          "product_country": "US"
+        }
+      }
+    },
+    "inventory_product_detail_viewed": {
+      "description": "Usuario ve el detalle de un producto con su stock calculado. Oportunidad identificada (I3).",
+      "obligatory": false,
+      "category": "inventario",
+      "source": "frontend",
+      "delivery": "batch",
+      "allowlist": {
+        "product_id": { "type": "integer", "minimum": 1, "required": true, "description": "ID del producto consultado" },
+        "product_name": { "type": "string", "required": true, "description": "Nombre del producto" },
+        "current_stock": { "type": "integer", "minimum": 0, "required": true, "description": "Stock mostrado en el detalle" }
+      },
+      "sensitiveFields": [],
+      "piiFields": [],
+      "example": {
+        "eventId": "f8a9b0c1-d2e3-4567-fabc-678901234567",
+        "timestamp": "2026-12-11T14:35:00.000Z",
+        "sessionId": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+        "userId": "42",
+        "event_type": "inventory_product_detail_viewed",
+        "schemaVersion": "1.0.0",
+        "requestId": "a9b0c1d2-e3f4-5678-abcd-789012345678",
+        "source": "frontend",
+        "properties": {
+          "product_id": 1,
+          "product_name": "Guantes de nitrilo (caja de 100)",
+          "current_stock": 75
+        }
+      }
+    },
+    "inventory_orders_listed": {
+      "description": "Usuario consulta el historial de órdenes. Oportunidad identificada (I4).",
+      "obligatory": false,
+      "category": "inventario",
+      "source": "frontend",
+      "delivery": "batch",
+      "allowlist": {
+        "result_count": { "type": "integer", "minimum": 0, "required": true, "description": "Número de órdenes devueltas" },
+        "filter_type": { "type": "string", "enum": ["all", "inbound", "outbound"], "required": false, "description": "Tipo de filtro aplicado" }
+      },
+      "sensitiveFields": [],
+      "piiFields": [],
+      "example": {
+        "eventId": "b0c1d2e3-f4a5-6789-bcde-890123456789",
+        "timestamp": "2026-12-11T16:00:05.000Z",
+        "sessionId": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+        "userId": "42",
+        "event_type": "inventory_orders_listed",
+        "schemaVersion": "1.0.0",
+        "requestId": "c1d2e3f4-a5b6-7890-cdef-901234567890",
+        "source": "frontend",
+        "properties": {
+          "result_count": 15,
+          "filter_type": "all"
+        }
+      }
+    },
+    "user_login_attempted": {
+      "description": "Un usuario intenta autenticarse (éxito o fallo). Oportunidad identificada (A1).",
+      "obligatory": false,
+      "category": "autenticacion",
+      "source": "backend",
+      "delivery": "stream",
+      "allowlist": {
+        "email": { "type": "string", "format": "email", "required": true, "description": "Email del usuario (se almacena hasheado)" },
+        "success": { "type": "boolean", "required": true, "description": "true si la autenticación fue exitosa" },
+        "ip_address": { "type": "string", "required": true, "description": "IP del cliente (anonimizada: último octeto enmascarado)" },
+        "user_agent": { "type": "string", "required": false, "description": "User-Agent del navegador" }
+      },
+      "sensitiveFields": [],
+      "piiFields": ["email", "ip_address"],
+      "piiStrategy": "email se hashea con SHA-256 antes de persistir. ip_address se anonimiza enmascarando el último octeto.",
+      "example": {
+        "eventId": "d2e3f4a5-b6c7-8901-defa-012345678901",
+        "timestamp": "2026-12-11T14:25:00.000Z",
+        "sessionId": "e3f4a5b6-c7d8-9012-efab-123456789012",
+        "userId": "system",
+        "event_type": "user_login_attempted",
+        "schemaVersion": "1.0.0",
+        "requestId": "f4a5b6c7-d8e9-0123-fabc-234567890123",
+        "source": "backend",
+        "properties": {
+          "email": "jane.doe@healthcore.com",
+          "success": true,
+          "ip_address": "192.168.1.xxx",
+          "user_agent": "Mozilla/5.0 ..."
+        }
+      }
+    },
+    "user_login_failed": {
+      "description": "Un intento de login falla por credenciales inválidas. Oportunidad identificada (A2).",
+      "obligatory": false,
+      "category": "autenticacion",
+      "source": "backend",
+      "delivery": "stream",
+      "allowlist": {
+        "email": { "type": "string", "format": "email", "required": true, "description": "Email intentado (hasheado)" },
+        "failure_reason": { "type": "string", "enum": ["invalid_credentials", "account_deactivated"], "required": true, "description": "Motivo del fallo" },
+        "ip_address": { "type": "string", "required": true, "description": "IP anonimizada" },
+        "consecutive_failures": { "type": "integer", "minimum": 1, "required": false, "description": "Número de fallos consecutivos para esa cuenta" }
+      },
+      "sensitiveFields": [],
+      "piiFields": ["email", "ip_address"],
+      "piiStrategy": "email se hashea con SHA-256. ip_address se anonimiza.",
+      "example": {
+        "eventId": "a5b6c7d8-e9f0-1234-abcd-345678901234",
+        "timestamp": "2026-12-11T14:26:00.000Z",
+        "sessionId": "e3f4a5b6-c7d8-9012-efab-123456789012",
+        "userId": "system",
+        "event_type": "user_login_failed",
+        "schemaVersion": "1.0.0",
+        "requestId": "b6c7d8e9-f0a1-2345-bcde-456789012345",
+        "source": "backend",
+        "properties": {
+          "email": "jane.doe@healthcore.com",
+          "failure_reason": "invalid_credentials",
+          "ip_address": "192.168.1.xxx",
+          "consecutive_failures": 3
+        }
+      }
+    },
+    "user_logout": {
+      "description": "Un usuario cierra sesión explícitamente. Oportunidad identificada (A3).",
+      "obligatory": false,
+      "category": "autenticacion",
+      "source": "backend",
+      "delivery": "batch",
+      "allowlist": {
+        "session_duration_minutes": { "type": "integer", "minimum": 0, "required": true, "description": "Duración de la sesión en minutos" }
+      },
+      "sensitiveFields": [],
+      "piiFields": [],
+      "example": {
+        "eventId": "c7d8e9f0-a1b2-3456-cdef-567890123456",
+        "timestamp": "2026-12-11T18:00:00.000Z",
+        "sessionId": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+        "userId": "42",
+        "event_type": "user_logout",
+        "schemaVersion": "1.0.0",
+        "requestId": "d8e9f0a1-b2c3-4567-defa-678901234567",
+        "source": "backend",
+        "properties": {
+          "session_duration_minutes": 210
+        }
+      }
+    },
+    "password_reset_requested": {
+      "description": "Un usuario solicita restablecimiento de contraseña. Oportunidad identificada (A4).",
+      "obligatory": false,
+      "category": "autenticacion",
+      "source": "backend",
+      "delivery": "batch",
+      "allowlist": {
+        "email": { "type": "string", "format": "email", "required": true, "description": "Email del solicitante (hasheado)" },
+        "ip_address": { "type": "string", "required": true, "description": "IP anonimizada" }
+      },
+      "sensitiveFields": [],
+      "piiFields": ["email", "ip_address"],
+      "piiStrategy": "email se hashea con SHA-256. ip_address se anonimiza.",
+      "example": {
+        "eventId": "e9f0a1b2-c3d4-5678-efab-789012345678",
+        "timestamp": "2026-12-11T19:00:00.000Z",
+        "sessionId": "f0a1b2c3-d4e5-6789-fabc-890123456789",
+        "userId": "system",
+        "event_type": "password_reset_requested",
+        "schemaVersion": "1.0.0",
+        "requestId": "a1b2c3d4-e5f6-7890-abcd-901234567890",
+        "source": "backend",
+        "properties": {
+          "email": "john.doe@healthcore.com",
+          "ip_address": "10.0.0.xxx"
+        }
+      }
+    },
+    "page_viewed": {
+      "description": "Un operador navega a una sección del backoffice. Oportunidad identificada (N1).",
+      "obligatory": false,
+      "category": "navegacion",
+      "source": "frontend",
+      "delivery": "batch",
+      "allowlist": {
+        "page_path": { "type": "string", "required": true, "description": "Ruta de la página visitada" },
+        "page_title": { "type": "string", "required": false, "description": "Título de la página" },
+        "referrer": { "type": "string", "required": false, "description": "Página desde la que navegó el usuario" },
+        "load_time_ms": { "type": "integer", "minimum": 0, "required": false, "description": "Tiempo de carga de la página" }
+      },
+      "sensitiveFields": [],
+      "piiFields": [],
+      "example": {
+        "eventId": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+        "timestamp": "2026-12-11T14:30:00.000Z",
+        "sessionId": "c3d4e5f6-a7b8-9012-cdef-123456789012",
+        "userId": "42",
+        "event_type": "page_viewed",
+        "schemaVersion": "1.0.0",
+        "requestId": "d4e5f6a7-b8c9-0123-defa-234567890123",
+        "source": "frontend",
+        "properties": {
+          "page_path": "/inventory",
+          "page_title": "Inventario - HealthCore",
+          "referrer": "/",
+          "load_time_ms": 120
+        }
+      }
+    },
+    "feature_abandoned": {
+      "description": "Un usuario inicia un flujo y lo abandona antes de completarlo. Oportunidad identificada (N2).",
+      "obligatory": false,
+      "category": "navegacion",
+      "source": "frontend",
+      "delivery": "batch",
+      "allowlist": {
+        "feature_name": { "type": "string", "required": true, "description": "Nombre del flujo abandonado" },
+        "current_step": { "type": "string", "required": true, "description": "Paso del formulario en el que se abandonó" },
+        "time_spent_seconds": { "type": "integer", "minimum": 0, "required": false, "description": "Tiempo en el formulario antes de abandonar" }
+      },
+      "sensitiveFields": [],
+      "piiFields": [],
+      "example": {
+        "eventId": "e5f6a7b8-c9d0-1234-efab-345678901234",
+        "timestamp": "2026-12-11T15:00:00.000Z",
+        "sessionId": "c3d4e5f6-a7b8-9012-cdef-123456789012",
+        "userId": "42",
+        "event_type": "feature_abandoned",
+        "schemaVersion": "1.0.0",
+        "requestId": "f6a7b8c9-d0e1-2345-fabc-456789012345",
+        "source": "frontend",
+        "properties": {
+          "feature_name": "create_inbound_order",
+          "current_step": "vendor_name",
+          "time_spent_seconds": 120
+        }
+      }
+    },
+    "navigation_search_performed": {
+      "description": "Un usuario usa el campo de búsqueda del backoffice. Oportunidad identificada (N3).",
+      "obligatory": false,
+      "category": "navegacion",
+      "source": "frontend",
+      "delivery": "batch",
+      "allowlist": {
+        "search_query": { "type": "string", "required": true, "description": "Término de búsqueda (almacenado en minúsculas)" },
+        "result_count": { "type": "integer", "minimum": 0, "required": true, "description": "Número de resultados devueltos" }
+      },
+      "sensitiveFields": [],
+      "piiFields": [],
+      "example": {
+        "eventId": "a7b8c9d0-e1f2-3456-abcd-567890123456",
+        "timestamp": "2026-12-11T16:30:00.000Z",
+        "sessionId": "c3d4e5f6-a7b8-9012-cdef-123456789012",
+        "userId": "42",
+        "event_type": "navigation_search_performed",
+        "schemaVersion": "1.0.0",
+        "requestId": "b8c9d0e1-f2a3-4567-bcde-678901234567",
+        "source": "frontend",
+        "properties": {
+          "search_query": "guantes",
+          "result_count": 2
+        }
+      }
+    },
+    "session_expired": {
+      "description": "La sesión de un usuario expira mientras está activo en una página. Oportunidad identificada (N4).",
+      "obligatory": false,
+      "category": "navegacion",
+      "source": "frontend",
+      "delivery": "stream",
+      "allowlist": {
+        "current_page": { "type": "string", "required": true, "description": "Página en la que el usuario perdió la sesión" },
+        "session_duration_minutes": { "type": "integer", "minimum": 0, "required": true, "description": "Duración de la sesión hasta la expiración" }
+      },
+      "sensitiveFields": [],
+      "piiFields": [],
+      "example": {
+        "eventId": "c9d0e1f2-a3b4-5678-cdef-789012345678",
+        "timestamp": "2026-12-11T18:30:00.000Z",
+        "sessionId": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+        "userId": "42",
+        "event_type": "session_expired",
+        "schemaVersion": "1.0.0",
+        "requestId": "d0e1f2a3-b4c5-6789-defa-890123456789",
+        "source": "frontend",
+        "properties": {
+          "current_page": "/inventory/orders/inbound",
+          "session_duration_minutes": 240
+        }
+      }
+    },
+    "api_latency_recorded": {
+      "description": "Una petición a la API supera un umbral de latencia (>500ms). Oportunidad identificada (R1).",
+      "obligatory": false,
+      "category": "rendimiento",
+      "source": "backend",
+      "delivery": "stream",
+      "allowlist": {
+        "endpoint": { "type": "string", "required": true, "description": "Ruta del endpoint" },
+        "method": { "type": "string", "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"], "required": true, "description": "Método HTTP" },
+        "duration_ms": { "type": "integer", "minimum": 0, "required": true, "description": "Duración en milisegundos" },
+        "status_code": { "type": "integer", "required": true, "description": "Código de respuesta HTTP" },
+        "threshold_ms": { "type": "integer", "minimum": 0, "required": true, "description": "Umbral superado para registrar este evento" }
+      },
+      "sensitiveFields": [],
+      "piiFields": [],
+      "example": {
+        "eventId": "e1f2a3b4-c5d6-7890-efab-901234567890",
+        "timestamp": "2026-12-11T14:30:01.000Z",
+        "sessionId": "f2a3b4c5-d6e7-8901-fabc-012345678901",
+        "userId": "42",
+        "event_type": "api_latency_recorded",
+        "schemaVersion": "1.0.0",
+        "requestId": "a3b4c5d6-e7f8-9012-abcd-123456789012",
+        "source": "backend",
+        "properties": {
+          "endpoint": "GET /inventory/products",
+          "method": "GET",
+          "duration_ms": 1200,
+          "status_code": 200,
+          "threshold_ms": 500
+        }
+      }
+    },
+    "frontend_error_captured": {
+      "description": "El frontend captura un error no controlado. Oportunidad identificada (R2).",
+      "obligatory": false,
+      "category": "rendimiento",
+      "source": "frontend",
+      "delivery": "stream",
+      "allowlist": {
+        "error_message": { "type": "string", "required": true, "description": "Mensaje del error (sanitizado)" },
+        "error_stack": { "type": "string", "required": false, "description": "Stack trace (sin valores de variables)" },
+        "page_path": { "type": "string", "required": true, "description": "Página donde ocurrió el error" },
+        "component": { "type": "string", "required": false, "description": "Componente React donde se capturó" }
+      },
+      "sensitiveFields": [],
+      "piiFields": [],
+      "example": {
+        "eventId": "b4c5d6e7-f8a9-0123-bcde-234567890123",
+        "timestamp": "2026-12-11T15:45:00.000Z",
+        "sessionId": "c3d4e5f6-a7b8-9012-cdef-123456789012",
+        "userId": "42",
+        "event_type": "frontend_error_captured",
+        "schemaVersion": "1.0.0",
+        "requestId": "c5d6e7f8-a9b0-1234-cdef-345678901234",
+        "source": "frontend",
+        "properties": {
+          "error_message": "TypeError: Cannot read properties of undefined",
+          "error_stack": "at ProductTable (product-table.tsx:42)",
+          "page_path": "/inventory",
+          "component": "ProductTable"
+        }
+      }
+    },
+    "api_error_recorded": {
+      "description": "La API devuelve un error 5xx. Oportunidad identificada (R3).",
+      "obligatory": false,
+      "category": "rendimiento",
+      "source": "backend",
+      "delivery": "stream",
+      "allowlist": {
+        "endpoint": { "type": "string", "required": true, "description": "Ruta del endpoint" },
+        "method": { "type": "string", "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"], "required": true, "description": "Método HTTP" },
+        "status_code": { "type": "integer", "minimum": 500, "maximum": 599, "required": true, "description": "Código 5xx" },
+        "error_type": { "type": "string", "required": true, "description": "Clase de la excepción" },
+        "error_detail": { "type": "string", "required": false, "description": "Mensaje de error (sin PHI)" }
+      },
+      "sensitiveFields": [],
+      "piiFields": [],
+      "example": {
+        "eventId": "d6e7f8a9-b0c1-2345-defa-456789012345",
+        "timestamp": "2026-12-11T16:00:00.000Z",
+        "sessionId": "e7f8a9b0-c1d2-3456-efab-567890123456",
+        "userId": "42",
+        "event_type": "api_error_recorded",
+        "schemaVersion": "1.0.0",
+        "requestId": "f8a9b0c1-d2e3-4567-fabc-678901234567",
+        "source": "backend",
+        "properties": {
+          "endpoint": "POST /inventory/orders/outbound",
+          "method": "POST",
+          "status_code": 500,
+          "error_type": "IntegrityError",
+          "error_detail": "Foreign key constraint failed on supply_id"
+        }
+      }
+    },
+    "validation_error_occurred": {
+      "description": "El backend rechaza un payload por validación (422). Oportunidad identificada (E1).",
+      "obligatory": false,
+      "category": "errores",
+      "source": "backend",
+      "delivery": "batch",
+      "allowlist": {
+        "endpoint": { "type": "string", "required": true, "description": "Ruta del endpoint" },
+        "method": { "type": "string", "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"], "required": true, "description": "Método HTTP" },
+        "errors": {
+          "type": "array",
+          "required": true,
+          "description": "Lista de errores de validación",
+          "items": {
+            "type": "object",
+            "properties": {
+              "field": { "type": "string" },
+              "message": { "type": "string" }
+            },
+            "required": ["field", "message"]
+          }
+        }
+      },
+      "sensitiveFields": [],
+      "piiFields": [],
+      "example": {
+        "eventId": "a9b0c1d2-e3f4-5678-abcd-789012345678",
+        "timestamp": "2026-12-11T14:35:00.000Z",
+        "sessionId": "b0c1d2e3-f4a5-6789-bcde-890123456789",
+        "userId": "42",
+        "event_type": "validation_error_occurred",
+        "schemaVersion": "1.0.0",
+        "requestId": "c1d2e3f4-a5b6-7890-cdef-901234567890",
+        "source": "backend",
+        "properties": {
+          "endpoint": "POST /inventory/products",
+          "method": "POST",
+          "errors": [
+            { "field": "body.sku", "message": "This field is required." },
+            { "field": "body.category", "message": "Invalid category value." }
+          ]
+        }
+      }
+    },
+    "insufficient_stock_rejected": {
+      "description": "Una orden de salida se rechaza por stock insuficiente. Oportunidad identificada (E2).",
+      "obligatory": false,
+      "category": "errores",
+      "source": "backend",
+      "delivery": "stream",
+      "allowlist": {
+        "clinic_id": { "type": "integer", "minimum": 1, "maximum": 12, "required": true, "description": "ID de la clínica" },
+        "product_id": { "type": "integer", "minimum": 1, "required": true, "description": "ID del producto" },
+        "product_name": { "type": "string", "required": true, "description": "Nombre del producto" },
+        "requested_quantity": { "type": "integer", "minimum": 1, "required": true, "description": "Cantidad solicitada" },
+        "available_stock": { "type": "integer", "minimum": 0, "required": true, "description": "Stock disponible en el momento del rechazo" }
+      },
+      "sensitiveFields": [],
+      "piiFields": [],
+      "example": {
+        "eventId": "d2e3f4a5-b6c7-8901-defa-012345678901",
+        "timestamp": "2026-12-11T15:15:00.000Z",
+        "sessionId": "e3f4a5b6-c7d8-9012-efab-123456789012",
+        "userId": "42",
+        "event_type": "insufficient_stock_rejected",
+        "schemaVersion": "1.0.0",
+        "requestId": "f4a5b6c7-d8e9-0123-fabc-234567890123",
+        "source": "backend",
+        "properties": {
+          "clinic_id": 1,
+          "product_id": 1,
+          "product_name": "Guantes de nitrilo (caja de 100)",
+          "requested_quantity": 50,
+          "available_stock": 30
+        }
+      }
+    },
+    "unauthorized_access_attempted": {
+      "description": "Un usuario intenta acceder a un recurso sin permisos (403). Oportunidad identificada (E3).",
+      "obligatory": false,
+      "category": "errores",
+      "source": "backend",
+      "delivery": "stream",
+      "allowlist": {
+        "endpoint": { "type": "string", "required": true, "description": "Ruta a la que se intentó acceder" },
+        "method": { "type": "string", "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"], "required": true, "description": "Método HTTP" },
+        "user_role": { "type": "string", "enum": ["admin", "manager", "user"], "required": true, "description": "Rol del usuario" },
+        "required_permission": { "type": "string", "required": false, "description": "Permiso requerido" }
+      },
+      "sensitiveFields": [],
+      "piiFields": [],
+      "example": {
+        "eventId": "a5b6c7d8-e9f0-1234-abcd-345678901234",
+        "timestamp": "2026-12-11T17:30:00.000Z",
+        "sessionId": "b6c7d8e9-f0a1-2345-bcde-456789012345",
+        "userId": "7",
+        "event_type": "unauthorized_access_attempted",
+        "schemaVersion": "1.0.0",
+        "requestId": "c7d8e9f0-a1b2-3456-cdef-567890123456",
+        "source": "backend",
+        "properties": {
+          "endpoint": "DELETE /users/3",
+          "method": "DELETE",
+          "user_role": "user",
+          "required_permission": "admin"
+        }
+      }
+    },
+    "supplier_registered": {
+      "description": "Un nuevo proveedor es registrado en el directorio. Oportunidad identificada (P1).",
+      "obligatory": false,
+      "category": "proveedores",
+      "source": "backend",
+      "delivery": "batch",
+      "allowlist": {
+        "supplier_id": { "type": "integer", "minimum": 1, "required": true, "description": "ID del proveedor registrado" },
+        "supplier_name": { "type": "string", "required": true, "description": "Nombre del proveedor" },
+        "category": { "type": "string", "required": true, "description": "Categoría del proveedor" },
+        "country": { "type": "string", "enum": ["USA", "UK"], "required": true, "description": "País del proveedor" }
+      },
+      "sensitiveFields": [],
+      "piiFields": [],
+      "example": {
+        "eventId": "d8e9f0a1-b2c3-4567-defa-678901234567",
+        "timestamp": "2026-12-11T10:00:00.000Z",
+        "sessionId": "e9f0a1b2-c3d4-5678-efab-789012345678",
+        "userId": "1",
+        "event_type": "supplier_registered",
+        "schemaVersion": "1.0.0",
+        "requestId": "f0a1b2c3-d4e5-6789-fabc-890123456789",
+        "source": "backend",
+        "properties": {
+          "supplier_id": 5,
+          "supplier_name": "MedSupply Plus",
+          "category": "medical_supplies",
+          "country": "USA"
+        }
+      }
+    },
+    "supplier_status_changed": {
+      "description": "Un proveedor es activado o suspendido. Oportunidad identificada (P2).",
+      "obligatory": false,
+      "category": "proveedores",
+      "source": "backend",
+      "delivery": "stream",
+      "allowlist": {
+        "supplier_id": { "type": "integer", "minimum": 1, "required": true, "description": "ID del proveedor" },
+        "previous_status": { "type": "string", "enum": ["active", "suspended"], "required": true, "description": "Estado anterior" },
+        "new_status": { "type": "string", "enum": ["active", "suspended"], "required": true, "description": "Nuevo estado" }
+      },
+      "sensitiveFields": [],
+      "piiFields": [],
+      "example": {
+        "eventId": "a1b2c3d4-e5f6-7890-abcd-901234567890",
+        "timestamp": "2026-12-11T11:00:00.000Z",
+        "sessionId": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+        "userId": "1",
+        "event_type": "supplier_status_changed",
+        "schemaVersion": "1.0.0",
+        "requestId": "c3d4e5f6-a7b8-9012-cdef-123456789012",
+        "source": "backend",
+        "properties": {
+          "supplier_id": 2,
+          "previous_status": "active",
+          "new_status": "suspended"
+        }
+      }
+    }
+  },
+  "summary": {
+    "totalEvents": 24,
+    "obligatoryEvents": 5,
+    "identifiedEvents": 19,
+    "categories": {
+      "inventario": 8,
+      "autenticacion": 4,
+      "navegacion": 4,
+      "rendimiento": 3,
+      "errores": 3,
+      "proveedores": 2
+    },
+    "deliveryModes": {
+      "stream": 13,
+      "batch": 11
+    }
+  }
+}
