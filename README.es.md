@@ -292,6 +292,99 @@ ai-engineering-company-project-monorepo/
 
 ---
 
+## Publicar el sitio web en un VPS de DigitalOcean
+
+El sitio público (`uis/website/`) se publica con el mismo `docker-compose.yml` de la raíz. En el servidor, un archivo `.env` pone `WEBSITE_PORT=80`. Quien visita entra por el puerto 80; dentro del contenedor Nginx sigue escuchando en el 8080.
+
+Sin un dominio, la dirección pública es `http://LA_IP_DEL_DROPLET`. El certificado HTTPS llega cuando exista un dominio apuntando a esa IP.
+
+### Antes de crear el servidor
+
+Sube a GitHub el `Dockerfile` de `uis/website/`, el `docker-compose.yml`, `.env.example` y los archivos del sitio. El `.env` local no se sube: está en `.gitignore`.
+
+En `docker-compose.yml`, el servicio `website` necesita `restart: unless-stopped` para volver a arrancar si el VPS se reinicia:
+
+```yaml
+services:
+  website:
+    build:
+      context: ./uis/website
+    image: healthcore-website:local
+    restart: unless-stopped
+    ports:
+      - "${WEBSITE_PORT:-8080}:8080"
+```
+
+### 1. Crear el Droplet
+
+En DigitalOcean: **Create → Droplets**.
+
+- Imagen: **Ubuntu 24.04 LTS**.
+- Plan: el Basic más pequeño. El sitio es estático.
+- Autenticación: una clave SSH, no una contraseña.
+- Anota la **IPv4** pública.
+
+### 2. Entrar y abrir los puertos
+
+Desde tu máquina:
+
+```bash
+ssh root@LA_IP_DEL_DROPLET
+```
+
+En el servidor:
+
+```bash
+ufw allow OpenSSH
+ufw allow 80/tcp
+ufw enable
+```
+
+Si creas un firewall en el panel de DigitalOcean, permite TCP 22 y TCP 80. No abras el 8080: en el VPS el sitio solo se publica por el 80.
+
+### 3. Instalar Docker
+
+```bash
+curl -fsSL https://get.docker.com | sh
+docker compose version
+```
+
+El comando de uso es `docker compose`, con un espacio.
+
+### 4. Clonar el repo y fijar el puerto 80
+
+```bash
+git clone LA_URL_DE_TU_REPO
+cd deimianvasquez-main-project
+printf 'WEBSITE_PORT=80\n' > .env
+```
+
+Ese `.env` vive solo en el servidor. En local, `.env.example` documenta el 8080.
+
+### 5. Arrancar el sitio
+
+```bash
+docker compose up -d --build
+docker compose ps
+curl -I http://127.0.0.1/
+```
+
+`curl` debe responder `200`. En el navegador abre `http://LA_IP_DEL_DROPLET` y `http://LA_IP_DEL_DROPLET/application.html`.
+
+### 6. Publicar un cambio
+
+En tu máquina: commit y push. En el VPS:
+
+```bash
+cd deimianvasquez-main-project
+git pull
+docker compose up -d --build
+```
+
+Compose reconstruye la imagen y sustituye el contenedor. El `.env` del servidor no se toca.
+
+---
+
 ## Enlaces
 
 - [4Geeks Academy — Ingeniería de IA](https://4geeksacademy.com/es/programas-de-carrera/ingenieria-ia)
