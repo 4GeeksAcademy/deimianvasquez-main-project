@@ -21,6 +21,7 @@ from app.db.supa_conn import engine
 from app.incidents.router import router as incidents_router
 from app.inventory.router import router as inventory_router
 from app.profiles.router import router as profiles_router
+from app.reporting.router import router as reporting_router
 from app.suppliers.router import router as suppliers_router
 from app.telemetry.router import router as telemetry_router
 from app.users.router import router as users_router
@@ -139,6 +140,7 @@ app.include_router(incidents_router)
 app.include_router(suppliers_router)
 app.include_router(inventory_router)
 app.include_router(telemetry_router)
+app.include_router(reporting_router)
 
 
 # ═══════════════════════════════════════════════════════════

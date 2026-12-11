@@ -1,0 +1,1 @@
+"""Bridge the central API to the separate reporting service module."""
