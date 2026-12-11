@@ -154,6 +154,7 @@ def on_startup():
     (Alembic) en lugar de este mecanismo.
     """
     from app.inventory.models import MedicalSupply, SupplyConsumption, SupplyDelivery  # noqa: F401
+    from app.telemetry.models import TelemetryEventRecord  # noqa: F401
 
     SQLModel.metadata.create_all(engine)
 

@@ -70,19 +70,22 @@ class TelemetryEvent(BaseModel):
 
 class TelemetryBatchRequest(BaseModel):
     """
-    Cuerpo del endpoint POST /telemetry/events.
+    Cuerpo laxo del endpoint POST /telemetry/events.
 
-    Recibe un arreglo de eventos encapsulados en el envelope estándar.
+    Los elementos se validan individualmente dentro del handler para
+    permitir aceptación parcial de lotes mixtos.
     """
 
-    events: list[TelemetryEvent]
+    events: list[dict[str, Any]]
 
 
 class TelemetryBatchResponse(BaseModel):
     """
     Respuesta del endpoint POST /telemetry/events.
 
-    Devuelve la cantidad de eventos recibidos y aceptados.
+    Reporta el total recibido, persistido y rechazado.
     """
 
     received: int
+    stored: int
+    rejected: int
